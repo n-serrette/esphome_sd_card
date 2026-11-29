@@ -143,9 +143,13 @@ std::vector<uint8_t> SdMmc::read_file(char const *path) {
   size_t fileSize = this->file_size(path);
   res.resize(fileSize);
   size_t len = fread(res.data(), 1, fileSize, file);
+  bool read_error = len != fileSize;
+  if (read_error) {
+    ESP_LOGE(TAG, "Failed to read file: %s (read %zu of %zu bytes)",
+             ferror(file) ? strerror(errno) : "unexpected end of file", len, fileSize);
+  }
   fclose(file);
-  if (len < 0) {
-    ESP_LOGE(TAG, "Failed to read file: %s", strerror(errno));
+  if (read_error) {
     return std::vector<uint8_t>();
   }
 
