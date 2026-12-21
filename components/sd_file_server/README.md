@@ -28,4 +28,4 @@ sd_file_server:
 
 ## esp-idf
 
-Deleting/uploading a file with the esp-idf framework does not seams to work for some reasons.
+Deleting a file with the esp-idf framework does not seem to work for some reasons.
