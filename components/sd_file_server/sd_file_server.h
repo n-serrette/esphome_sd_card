@@ -29,6 +29,8 @@ class SDFileServer : public Component, public AsyncWebHandler {
   void set_deletion_enabled(bool);
   void set_download_enabled(bool);
   void set_upload_enabled(bool);
+  // Expected value of the Authorization header ("Basic <base64>"); no login when not set
+  void set_auth_header(const char *header) { this->auth_header_ = header; }
 
  protected:
   web_server_base::WebServerBase *base_;
@@ -51,6 +53,9 @@ class SDFileServer : public Component, public AsyncWebHandler {
   bool deletion_enabled_;
   bool download_enabled_;
   bool upload_enabled_;
+  const char *auth_header_{nullptr};
+  bool check_auth_(AsyncWebServerRequest *request) const;
+  void request_auth_(AsyncWebServerRequest *request) const;
 
   std::string build_prefix() const;
   std::string extract_path_from_url(std::string const &) const;

@@ -40,7 +40,24 @@ bool SDFileServer::canHandle(AsyncWebServerRequest *request) const {
   return str_startswith(std::string(request->url().c_str()), this->build_prefix());
 }
 
+bool SDFileServer::check_auth_(AsyncWebServerRequest *request) const {
+  if (this->auth_header_ == nullptr)
+    return true;
+  auto header = request->get_header("Authorization");
+  return header.has_value() && *header == this->auth_header_;
+}
+
+void SDFileServer::request_auth_(AsyncWebServerRequest *request) const {
+  auto *response = request->beginResponse(401, "text/plain", "login required");
+  response->addHeader("WWW-Authenticate", "Basic realm=\"SD card\"");
+  request->send(response);
+}
+
 void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
+  if (!this->check_auth_(request)) {
+    this->request_auth_(request);
+    return;
+  }
   if (str_startswith(std::string(request->url().c_str()), this->build_prefix())) {
     if (request->method() == HTTP_GET) {
       this->handle_get(request);
@@ -66,6 +83,9 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
 
 void SDFileServer::handleUpload(AsyncWebServerRequest *request, const std::string &filename, size_t index, uint8_t *data,
                                 size_t len, bool final) {
+  // Without login nothing is written; handleRequest() then asks for the login.
+  if (!this->check_auth_(request))
+    return;
   // Errors are only noted here; handleRequest() sends the answer once the upload is complete.
   if (index == 0 && (len == 0 || !this->upload_started_)) {
     // a new upload (ESPHome first calls with index 0 and no data, then the first data also has index 0)
