@@ -15,6 +15,7 @@ from esphome.components.esp32 import get_esp32_variant
 from esphome.components.esp32.const import (
     VARIANT_ESP32,
     VARIANT_ESP32S3,
+    VARIANT_ESP32P4,
 )
 
 DEPENDENCIES = ["esp32"]
@@ -28,6 +29,9 @@ CONF_DATA3_PIN = "data3_pin"
 CONF_MODE_1BIT = "mode_1bit"
 CONF_FORMAT_IF_MOUNT_FAILED = "format_if_mount_failed"
 CONF_POWER_CTRL_PIN = "power_ctrl_pin"
+CONF_SLOT = "slot"
+CONF_SHARED_HOST = "shared_host"
+CONF_MAX_FREQUENCY = "max_frequency"
 
 sd_mmc_card_component_ns = cg.esphome_ns.namespace("sd_mmc_card")
 SdMmc = sd_mmc_card_component_ns.class_("SdMmc", cg.Component)
@@ -61,6 +65,13 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_DATA3_PIN): pins.internal_gpio_pin_number,
             cv.Optional(CONF_MODE_1BIT, default=False): cv.boolean,
             cv.Optional(CONF_FORMAT_IF_MOUNT_FAILED, default=False): cv.boolean,
+            # SDMMC slot; on the ESP32-P4 slot 0 uses the fixed pins 39-44, slot 1 the GPIO matrix
+            cv.Optional(CONF_SLOT, default=1): cv.int_range(min=0, max=1),
+            # the SDMMC host is also used by esp32_hosted (ESP32-P4 with a C6 radio): do not restart or stop it
+            cv.Optional(CONF_SHARED_HOST, default=False): cv.boolean,
+            cv.Optional(CONF_MAX_FREQUENCY, default="20MHz"): cv.All(
+                cv.frequency, cv.Range(min=400e3, max=40e6)
+            ),
             cv.Optional(CONF_POWER_CTRL_PIN) : pins.gpio_pin_schema({
                 CONF_OUTPUT: True,
                 CONF_PULLUP: False,
@@ -76,6 +87,9 @@ async def to_code(config):
 
     cg.add(var.set_mode_1bit(config[CONF_MODE_1BIT]))
     cg.add(var.set_format_if_mount_failed(config[CONF_FORMAT_IF_MOUNT_FAILED]))
+    cg.add(var.set_slot(config[CONF_SLOT]))
+    cg.add(var.set_shared_host(config[CONF_SHARED_HOST]))
+    cg.add(var.set_max_freq_khz(int(config[CONF_MAX_FREQUENCY] / 1000)))
 
     cg.add(var.set_clk_pin(config[CONF_CLK_PIN]))
     cg.add(var.set_cmd_pin(config[CONF_CMD_PIN]))
@@ -100,7 +114,7 @@ def _final_validate(_):
     if not CORE.is_esp32:
         return
     variant = get_esp32_variant()
-    if variant not in [VARIANT_ESP32, VARIANT_ESP32S3]:
+    if variant not in [VARIANT_ESP32, VARIANT_ESP32S3, VARIANT_ESP32P4]:
         raise cv.Invalid(f"Unsupported variant {variant}")
 
 
