@@ -167,6 +167,8 @@ std::string SdMmc::sd_card_type_to_string(int type) const {
 
 void SdMmc::update_sensors() {
 #ifdef USE_SENSOR
+  if (this->sensor_updates_paused_)
+    return;
   uint64_t used_bytes = SD_MMC.usedBytes();
   uint64_t total_bytes = SD_MMC.totalBytes();
   if (this->used_space_sensor_ != nullptr)

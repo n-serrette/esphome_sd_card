@@ -86,7 +86,14 @@ class SdMmc : public Component {
   void set_format_if_mount_failed(bool);
   void set_power_ctrl_pin(GPIOPin *);
 
+  /// Refresh the space sensors (also done after every write).
+  void update_sensors();
+  /// While paused, writes do not refresh the space sensors. Used for large uploads that arrive
+  /// in many small pieces; call update_sensors() once at the end.
+  void set_sensor_updates_paused(bool paused) { this->sensor_updates_paused_ = paused; }
+
  protected:
+  bool sensor_updates_paused_{false};
   ErrorCode init_error_;
   uint8_t clk_pin_;
   uint8_t cmd_pin_;
@@ -104,7 +111,6 @@ class SdMmc : public Component {
 #ifdef USE_SENSOR
   std::vector<FileSizeSensor> file_size_sensors_{};
 #endif
-  void update_sensors();
 #ifdef USE_ESP32_FRAMEWORK_ARDUINO
   std::string sd_card_type_to_string(int) const;
 #endif

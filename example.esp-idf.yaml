@@ -113,3 +113,5 @@ sd_file_server:
   enable_deletion: true
   enable_download: true
   enable_upload: true
+  username: admin
+  password: !secret file_server_password
