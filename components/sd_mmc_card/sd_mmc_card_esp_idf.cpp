@@ -14,11 +14,19 @@ int constexpr SD_OCR_SDHC_CAP = (1 << 30);  // value defined in esp-idf/componen
 namespace esphome {
 namespace sd_mmc_card {
 
-static constexpr size_t FILE_PATH_MAX = ESP_VFS_PATH_MAX + CONFIG_SPIFFS_OBJ_NAME_LEN;
+// 256 instead of CONFIG_SPIFFS_OBJ_NAME_LEN, which is not defined when SPIFFS is not in the build (ESP32-P4)
+static constexpr size_t FILE_PATH_MAX = ESP_VFS_PATH_MAX + 256;
 static const char *TAG = "sd_mmc_card";
 static const std::string MOUNT_POINT("/sdcard");
 
 std::string build_path(const char *path) { return MOUNT_POINT + path; }
+
+// The host is shared with esp32_hosted: already started is not an error, and it is never stopped
+static esp_err_t shared_host_init() {
+  esp_err_t err = sdmmc_host_init();
+  return err == ESP_ERR_INVALID_STATE ? ESP_OK : err;
+}
+static esp_err_t shared_host_deinit() { return ESP_OK; }
 
 void SdMmc::setup() {
   if (this->power_ctrl_pin_ != nullptr)
@@ -28,6 +36,12 @@ void SdMmc::setup() {
       .format_if_mount_failed = this->format_if_mount_failed_, .max_files = 5, .allocation_unit_size = 16 * 1024};
 
   sdmmc_host_t host = SDMMC_HOST_DEFAULT();
+  host.slot = this->slot_;
+  host.max_freq_khz = this->max_freq_khz_;
+  if (this->shared_host_) {
+    host.init = &shared_host_init;
+    host.deinit = &shared_host_deinit;
+  }
   sdmmc_slot_config_t slot_config = SDMMC_SLOT_CONFIG_DEFAULT();
 
   if (this->mode_1bit_) {

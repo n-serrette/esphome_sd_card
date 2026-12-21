@@ -37,6 +37,9 @@ sd_mmc_card:
 * **data2_pin**: (Optional, [Pin](https://esphome.io/guides/configuration-types#pin)): data 2 pin, only use in 4bit mode
 * **data3_pin**: (Optional, [Pin](https://esphome.io/guides/configuration-types#pin)): data 3 pin, only use in 4bit mode
 * **power_ctrl_pin**: (Optional, [Pin Schema](https://esphome.io/guides/configuration-types#config-pin-schema)): control the power to the sd card
+* **slot**: (Optional, int, default=1): SDMMC slot, ESP-IDF only. On the ESP32-P4 slot 0 uses the fixed pins 39 to 44.
+* **shared_host**: (Optional, bool, default=false): ESP-IDF only. Set it when the SDMMC host is also used by `esp32_hosted` (ESP32-P4 with an ESP32-C6 radio on the other slot). The card is then set up after the network, and the host is neither restarted nor stopped.
+* **max_frequency**: (Optional, frequency, default=20MHz): highest SDMMC clock, ESP-IDF only. Lower it if the card does not mount.
 
 In case of connecting in 1-bit lane also known as SPI mode you can use table below to "convert" pin naming:
 
@@ -118,6 +121,21 @@ sd_mmc_card:
   cmd_pin: GPIO15
   data0_pin: GPIO2
   power_ctrl_pin: GPIO43
+```
+
+### ESP32-P4 with an ESP32-C6 radio (e.g. Elecrow CrowPanel Advanced)
+
+The C6 uses SDMMC slot 1 through `esp32_hosted`, so the card goes on slot 0 and shares the host.
+
+```yaml
+sd_mmc_card:
+  slot: 0
+  shared_host: true
+  mode_1bit: true
+  clk_pin: GPIO43
+  cmd_pin: GPIO44
+  data0_pin: GPIO39
+  max_frequency: 10MHz
 ```
 
 ### ESP32-S3 N16R8 Type-C Development Board
