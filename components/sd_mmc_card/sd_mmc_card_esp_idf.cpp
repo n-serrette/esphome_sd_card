@@ -224,6 +224,8 @@ std::string SdMmc::sd_card_type() const {
 
 void SdMmc::update_sensors() {
 #ifdef USE_SENSOR
+  if (this->sensor_updates_paused_)
+    return;
   if (this->card_ == nullptr)
     return;
 
