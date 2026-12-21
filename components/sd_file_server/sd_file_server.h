@@ -1,4 +1,7 @@
 #pragma once
+#include <atomic>
+#include <memory>
+#include <string>
 #include "esphome/core/component.h"
 #include "esphome/components/web_server_base/web_server_base.h"
 #include "../sd_mmc_card/sd_mmc_card.h"
@@ -10,6 +13,9 @@ class SDFileServer : public Component, public AsyncWebHandler {
  public:
   SDFileServer(web_server_base::WebServerBase *);
   void setup() override;
+  void loop() override;
+  // Start after the network like web_server; starting the HTTP server earlier fails.
+  float get_setup_priority() const override { return setup_priority::WIFI - 1.0f; }
   void dump_config() override;
   bool canHandle(AsyncWebServerRequest *request) const override;
   void handleRequest(AsyncWebServerRequest *request) override;
@@ -27,6 +33,18 @@ class SDFileServer : public Component, public AsyncWebHandler {
  protected:
   web_server_base::WebServerBase *base_;
   sd_mmc_card::SdMmc *sd_mmc_card_;
+
+  // Upload state: pieces are collected and written in large blocks.
+  static constexpr size_t UPLOAD_BUFFER_SIZE = 32 * 1024;
+  std::unique_ptr<uint8_t[]> upload_buffer_;
+  size_t upload_buffered_{0};
+  std::string upload_path_;
+  bool upload_started_{false};
+  bool upload_written_{false};
+  std::atomic<bool> upload_done_{false};  // set by the web server task, read in loop()
+  const char *upload_error_{nullptr};
+  void flush_upload_();
+  void finish_upload_();
 
   std::string url_prefix_;
   std::string root_path_;
