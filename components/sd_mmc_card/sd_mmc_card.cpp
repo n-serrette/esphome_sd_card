@@ -65,7 +65,10 @@ void SdMmc::append_file(const char *path, const uint8_t *buffer, size_t len) {
 std::vector<std::string> SdMmc::list_directory(const char *path, uint8_t depth) {
   std::vector<std::string> list;
   std::vector<FileInfo> infos = list_directory_file_info(path, depth);
-  std::transform(infos.cbegin(), infos.cend(), list.begin(), [](FileInfo const &info) { return info.path; });
+  // the list starts empty, so collect the paths with push_back
+  list.reserve(infos.size());
+  for (auto &info : infos)
+    list.push_back(std::move(info.path));
   return list;
 }
 
