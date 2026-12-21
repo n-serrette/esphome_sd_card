@@ -33,6 +33,11 @@ void SDFileServer::handleRequest(AsyncWebServerRequest *request) {
   ESP_LOGD(TAG, "%s", request->url().c_str());
   if (str_startswith(std::string(request->url().c_str()), this->build_prefix())) {
     if (request->method() == HTTP_GET) {
+      // The ESP-IDF web server of ESPHome only passes GET and POST on, so the page deletes with GET ...?delete=1
+      if (request->hasParam("delete")) {
+        this->handle_delete(request);
+        return;
+      }
       this->handle_get(request);
       return;
     }
@@ -297,7 +302,9 @@ void SDFileServer::handle_index(AsyncWebServerRequest *request, std::string cons
 
   response->print("</tbody></table>"
                     "<script>"
-                    "function delete_file(path) {fetch(path, {method: \"DELETE\"});}"
+                    "function delete_file(path) {"
+                    "if (!confirm('Delete ' + decodeURIComponent(path.split('/').pop()) + '?')) return;"
+                    "fetch(path + '?delete=1').then(r => { if (r.ok) location.reload(); else alert('Delete failed: ' + r.status); });}"
                     "function download_file(path, filename) {"
                     "fetch(path).then(response => response.blob())"
                     ".then(blob => {"
