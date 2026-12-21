@@ -11,6 +11,7 @@ from esphome.const import (
     CONF_PULLDOWN,
 )
 from esphome.core import CORE
+from esphome.components import esp32
 from esphome.components.esp32 import get_esp32_variant
 from esphome.components.esp32.const import (
     VARIANT_ESP32,
@@ -82,6 +83,16 @@ CONFIG_SCHEMA = cv.All(
 )
 
 async def to_code(config):
+    # Newer ESPHome versions leave FATFS and the VFS directory functions out of the build
+    # unless a component asks for them (the helpers do not exist in older versions).
+    if CORE.is_esp32:
+        if hasattr(esp32, "include_builtin_idf_component"):
+            esp32.include_builtin_idf_component("fatfs")
+        if hasattr(esp32, "require_fatfs"):
+            esp32.require_fatfs()
+        if hasattr(esp32, "require_vfs_dir"):
+            esp32.require_vfs_dir()
+
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
 

@@ -128,14 +128,6 @@ sd_mmc_card:
 The C6 uses SDMMC slot 1 through `esp32_hosted`, so the card goes on slot 0 and shares the host.
 
 ```yaml
-esp32:
-  framework:
-    type: esp-idf
-    advanced:
-      # newer ESPHome versions leave these out of the build by default
-      include_builtin_idf_components: [fatfs]
-      disable_vfs_support_dir: false
-
 sd_mmc_card:
   slot: 0
   shared_host: true
